@@ -2,7 +2,6 @@ const express = require('express');
 const app = express();
 const http = require('http').createServer(app);
 const io = require('socket.io')(http);
-const { v4: uuidv4 } = require('uuid');
 const path = require('path');
 const {
   createRoom,
@@ -14,6 +13,16 @@ const {
 } = require('./database/db');
 
 const PORT = process.env.PORT || 3000;
+
+// 6글자 대문자 알파벳 랜덤 생성
+function generateRoomId() {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  let result = '';
+  for (let i = 0; i < 6; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+}
 
 // 방당 활성 사용자 추적 (메모리)
 const roomUsers = new Map();
@@ -40,7 +49,7 @@ app.get('/chat/:roomId', (req, res) => {
 
 // 새 채팅방 생성 API
 app.post('/api/create-room', (req, res) => {
-  const roomId = uuidv4();
+  const roomId = generateRoomId();
 
   createRoom(roomId, (err) => {
     if (err) {
