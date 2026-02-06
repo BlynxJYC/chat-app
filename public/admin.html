@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - 채팅방 생성</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      padding: 40px;
+      max-width: 500px;
+      width: 100%;
+    }
+
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 28px;
+    }
+
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+
+    .create-section {
+      margin-bottom: 30px;
+    }
+
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .result {
+      display: none;
+      background: #f8f9fa;
+      border-radius: 10px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+
+    .result.show {
+      display: block;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .result h3 {
+      color: #333;
+      margin-bottom: 15px;
+      font-size: 18px;
+    }
+
+    .url-box {
+      background: white;
+      border: 2px solid #667eea;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 15px;
+      word-break: break-all;
+      font-family: 'Courier New', monospace;
+      color: #667eea;
+      font-size: 14px;
+    }
+
+    .copy-btn {
+      background: #28a745;
+      padding: 10px 20px;
+      font-size: 14px;
+      margin-top: 5px;
+    }
+
+    .copy-btn:hover {
+      background: #218838;
+      box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+    }
+
+    .success-message {
+      color: #28a745;
+      font-size: 12px;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .success-message.show {
+      display: block;
+    }
+
+    .rooms-list {
+      margin-top: 30px;
+      border-top: 2px solid #eee;
+      padding-top: 20px;
+    }
+
+    .rooms-list h3 {
+      color: #333;
+      margin-bottom: 15px;
+      font-size: 18px;
+    }
+
+    .room-item {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 10px;
+    }
+
+    .room-id {
+      font-family: 'Courier New', monospace;
+      color: #667eea;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>1:1 채팅 관리자</h1>
+    <p class="subtitle">새로운 채팅방을 생성하고 링크를 공유하세요</p>
+
+    <div class="create-section">
+      <button id="createRoomBtn" onclick="createRoom()">새 채팅방 만들기</button>
+    </div>
+
+    <div id="result" class="result">
+      <h3>채팅방이 생성되었습니다!</h3>
+      <div class="url-box" id="roomUrl"></div>
+      <button class="copy-btn" onclick="copyUrl()">링크 복사하기</button>
+      <p id="successMessage" class="success-message">링크가 복사되었습니다!</p>
+    </div>
+
+    <div class="rooms-list">
+      <h3>최근 생성된 채팅방</h3>
+      <div id="roomsList"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentRoomUrl = '';
+    const recentRooms = [];
+
+    async function createRoom() {
+      const btn = document.getElementById('createRoomBtn');
+      btn.disabled = true;
+      btn.textContent = '생성 중...';
+
+      try {
+        const response = await fetch('/api/create-room', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+
+        const data = await response.json();
+
+        if (data.roomUrl) {
+          currentRoomUrl = data.roomUrl;
+          document.getElementById('roomUrl').textContent = data.roomUrl;
+          document.getElementById('result').classList.add('show');
+          document.getElementById('successMessage').classList.remove('show');
+
+          // 최근 채팅방 목록에 추가
+          recentRooms.unshift({ id: data.roomId, url: data.roomUrl, time: new Date() });
+          if (recentRooms.length > 5) recentRooms.pop();
+          updateRoomsList();
+        }
+      } catch (error) {
+        alert('채팅방 생성 중 오류가 발생했습니다.');
+        console.error(error);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '새 채팅방 만들기';
+      }
+    }
+
+    function copyUrl() {
+      navigator.clipboard.writeText(currentRoomUrl).then(() => {
+        const message = document.getElementById('successMessage');
+        message.classList.add('show');
+        setTimeout(() => {
+          message.classList.remove('show');
+        }, 2000);
+      });
+    }
+
+    function updateRoomsList() {
+      const listContainer = document.getElementById('roomsList');
+      listContainer.innerHTML = '';
+
+      if (recentRooms.length === 0) {
+        listContainer.innerHTML = '<p style="color: #999; font-size: 14px;">아직 생성된 채팅방이 없습니다.</p>';
+        return;
+      }
+
+      recentRooms.forEach(room => {
+        const roomDiv = document.createElement('div');
+        roomDiv.className = 'room-item';
+        roomDiv.innerHTML = `
+          <div class="room-id">Room ID: ${room.id}</div>
+          <div style="margin-top: 5px; font-size: 12px; color: #666;">
+            ${room.time.toLocaleString()}
+          </div>
+        `;
+        roomDiv.style.cursor = 'pointer';
+        roomDiv.onclick = () => {
+          window.open(room.url, '_blank');
+        };
+        listContainer.appendChild(roomDiv);
+      });
+    }
+
+    // 초기 로드
+    updateRoomsList();
+  </script>
+</body>
+</html>

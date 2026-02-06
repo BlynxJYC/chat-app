@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1:1 채팅</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .chat-container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      width: 100%;
+      max-width: 800px;
+      height: 600px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .login-screen {
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100%;
+    }
+
+    .login-screen h2 {
+      color: #333;
+      margin-bottom: 20px;
+      font-size: 24px;
+    }
+
+    .login-screen input {
+      width: 100%;
+      max-width: 300px;
+      padding: 15px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      font-size: 16px;
+      margin-bottom: 15px;
+      transition: border-color 0.3s;
+    }
+
+    .login-screen input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .login-screen button {
+      width: 100%;
+      max-width: 300px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 15px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .login-screen button:hover {
+      transform: translateY(-2px);
+    }
+
+    .chat-screen {
+      display: none;
+      height: 100%;
+      flex-direction: column;
+    }
+
+    .chat-screen.show {
+      display: flex;
+    }
+
+    .chat-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chat-header h2 {
+      font-size: 20px;
+    }
+
+    .user-count {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 5px 15px;
+      border-radius: 20px;
+      font-size: 14px;
+    }
+
+    .messages-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      background: #f8f9fa;
+    }
+
+    .message {
+      margin-bottom: 15px;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .message.own {
+      text-align: right;
+    }
+
+    .message-bubble {
+      display: inline-block;
+      max-width: 70%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      word-wrap: break-word;
+    }
+
+    .message.own .message-bubble {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message.other .message-bubble {
+      background: white;
+      color: #333;
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+
+    .message-username {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .message.own .message-username {
+      text-align: right;
+    }
+
+    .message-time {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.7);
+      margin-top: 5px;
+    }
+
+    .message.other .message-time {
+      color: #999;
+    }
+
+    .system-message {
+      text-align: center;
+      color: #999;
+      font-size: 13px;
+      margin: 10px 0;
+      font-style: italic;
+    }
+
+    .input-container {
+      padding: 20px;
+      background: white;
+      border-top: 1px solid #eee;
+      display: flex;
+      gap: 10px;
+    }
+
+    .input-container input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #ddd;
+      border-radius: 25px;
+      font-size: 15px;
+      transition: border-color 0.3s;
+    }
+
+    .input-container input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .send-button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 25px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .send-button:hover {
+      transform: scale(1.05);
+    }
+
+    .send-button:active {
+      transform: scale(0.95);
+    }
+
+    .error-message {
+      background: #f8d7da;
+      color: #721c24;
+      padding: 15px;
+      border-radius: 10px;
+      margin: 20px;
+      text-align: center;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #f1f1f1;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #888;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #555;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <!-- 로그인 화면 -->
+    <div id="loginScreen" class="login-screen">
+      <h2>채팅방 입장</h2>
+      <input type="text" id="usernameInput" placeholder="이름을 입력하세요" maxlength="20" />
+      <button onclick="joinRoom()">입장하기</button>
+    </div>
+
+    <!-- 채팅 화면 -->
+    <div id="chatScreen" class="chat-screen">
+      <div class="chat-header">
+        <h2>1:1 채팅</h2>
+        <div class="user-count" id="userCount">대기 중...</div>
+      </div>
+      <div id="messagesContainer" class="messages-container"></div>
+      <div class="input-container">
+        <input type="text" id="messageInput" placeholder="메시지를 입력하세요..." />
+        <button class="send-button" onclick="sendMessage()">전송</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const roomId = window.location.pathname.split('/')[2];
+    let socket;
+    let username = '';
+    let userCount = 0;
+
+    function joinRoom() {
+      const usernameInput = document.getElementById('usernameInput');
+      username = usernameInput.value.trim();
+
+      if (!username) {
+        alert('이름을 입력해주세요.');
+        return;
+      }
+
+      // Socket 연결
+      socket = io();
+
+      // 채팅방 입장
+      socket.emit('join-room', { roomId, username });
+
+      // 이벤트 리스너 등록
+      socket.on('joined', (data) => {
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('chatScreen').classList.add('show');
+        addSystemMessage(`${data.username}님이 입장했습니다.`);
+      });
+
+      socket.on('previous-messages', (messages) => {
+        messages.forEach(msg => {
+          addMessage(msg.username, msg.message, msg.timestamp, false);
+        });
+      });
+
+      socket.on('user-joined', (data) => {
+        userCount = data.userCount;
+        updateUserCount();
+        addSystemMessage(`${data.username}님이 입장했습니다.`);
+      });
+
+      socket.on('user-left', (data) => {
+        userCount = data.userCount;
+        updateUserCount();
+        addSystemMessage(`${data.username}님이 퇴장했습니다.`);
+      });
+
+      socket.on('new-message', (data) => {
+        addMessage(data.username, data.message, data.timestamp, false);
+      });
+
+      socket.on('room-full', (message) => {
+        alert(message);
+        socket.disconnect();
+      });
+
+      socket.on('error', (message) => {
+        alert(message);
+        socket.disconnect();
+      });
+    }
+
+    function sendMessage() {
+      const messageInput = document.getElementById('messageInput');
+      const message = messageInput.value.trim();
+
+      if (!message) return;
+
+      socket.emit('send-message', { roomId, username, message });
+      messageInput.value = '';
+      messageInput.focus();
+    }
+
+    function addMessage(messageUsername, messageText, timestamp, isOwn = null) {
+      const messagesContainer = document.getElementById('messagesContainer');
+      const messageDiv = document.createElement('div');
+
+      if (isOwn === null) {
+        isOwn = messageUsername === username;
+      }
+
+      messageDiv.className = `message ${isOwn ? 'own' : 'other'}`;
+
+      const time = new Date(timestamp).toLocaleTimeString('ko-KR', {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+
+      messageDiv.innerHTML = `
+        ${!isOwn ? `<div class="message-username">${messageUsername}</div>` : ''}
+        <div class="message-bubble">
+          ${messageText}
+          <div class="message-time">${time}</div>
+        </div>
+      `;
+
+      messagesContainer.appendChild(messageDiv);
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    function addSystemMessage(message) {
+      const messagesContainer = document.getElementById('messagesContainer');
+      const messageDiv = document.createElement('div');
+      messageDiv.className = 'system-message';
+      messageDiv.textContent = message;
+      messagesContainer.appendChild(messageDiv);
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    function updateUserCount() {
+      const userCountElement = document.getElementById('userCount');
+      userCountElement.textContent = `${userCount}/2 명`;
+    }
+
+    // Enter 키로 메시지 전송
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('usernameInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') joinRoom();
+      });
+
+      document.getElementById('messageInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendMessage();
+      });
+    });
+  </script>
+</body>
+</html>

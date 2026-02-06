@@ -1,0 +1,26 @@
+# Node modules
+node_modules/
+
+# SQLite database
+database/chat.db
+database/*.db
+*.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Environment variables
+.env
+.env.local
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
